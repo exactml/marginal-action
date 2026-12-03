@@ -6,7 +6,16 @@
 
 ### New Features
 
+- The action now exposes marginal's review verdict as outputs: `conclusion`,
+  `open`, `critical`, `high`, `medium`, `low`, `pre_existing` and
+  `reviewed_before` (marginal-review 0.5.0 or later). The README's new
+  Verdict section shows how to gate a merge on them or on the `marginal`
+  check run, which needs `checks: write`.
+
 ### Improvements
+
+- `actions/checkout` and `actions/setup-python` move to v7, the versions
+  marginal's own workflows run.
 
 ### Fixes
 
