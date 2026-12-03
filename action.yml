@@ -34,14 +34,42 @@ inputs:
     required: false
     default: ''
 
+# The review's verdict (marginal-review 0.5.0 or later), empty when the run
+# posts a knowledge proposal instead or marginal is too old to write it.
+outputs:
+  conclusion:
+    description: 'The verdict: `success`, `failure` (only with `review.fail_on`), or `neutral`'
+    value: ${{ steps.review.outputs.conclusion }}
+  open:
+    description: 'Open findings that count toward the verdict'
+    value: ${{ steps.review.outputs.open }}
+  critical:
+    description: 'Open critical findings'
+    value: ${{ steps.review.outputs.critical }}
+  high:
+    description: 'Open high findings'
+    value: ${{ steps.review.outputs.high }}
+  medium:
+    description: 'Open medium findings'
+    value: ${{ steps.review.outputs.medium }}
+  low:
+    description: 'Open low findings'
+    value: ${{ steps.review.outputs.low }}
+  pre_existing:
+    description: 'Open findings about bugs already on the base branch (never fail the verdict)'
+    value: ${{ steps.review.outputs.pre_existing }}
+  reviewed_before:
+    description: 'Open minor findings on code an earlier review saw (never fail the verdict)'
+    value: ${{ steps.review.outputs.reviewed_before }}
+
 runs:
   using: 'composite'
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 1
 
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -68,6 +96,7 @@ runs:
         echo "::endgroup::"
 
     - name: Post review comment
+      id: review
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}

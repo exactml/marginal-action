@@ -89,6 +89,41 @@ can't collapse the thread, and resolves it on a later run once the permission
 is there. marginal never pushes to the repository, except to the one rolling
 knowledge PR when `permissions.write.push: true` is set (see below).
 
+## Verdict
+
+From marginal-review 0.5.0, each review ends with a verdict: what is still
+open on the PR. With `review.fail_on` set in `.marginal/config.yaml` (e.g.
+`high`), it's `failure` while a finding the PR introduced at or above that
+severity is open. marginal's exit code doesn't change with it, so gate a merge
+on one of these:
+
+- **Check run**: set `permissions.write.checks: true` in
+  `.marginal/config.yaml` and add `checks: write` to the job's `permissions`.
+  marginal posts a `marginal` check on the head commit, which branch
+  protection can require.
+- **Step outputs**: give the step an `id` and read them in a later step.
+
+```yaml
+      - uses: exactml/marginal-action@v1
+        id: marginal
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: steps.marginal.outputs.conclusion == 'failure'
+        run: echo "marginal has ${{ steps.marginal.outputs.open }} open finding(s)"; exit 1
+```
+
+| Output | Value |
+|---|---|
+| `conclusion` | `success`, `failure` (only with `review.fail_on`), or `neutral` |
+| `open` | Open findings that count toward the verdict |
+| `critical`, `high`, `medium`, `low` | Open findings per severity |
+| `pre_existing` | Open findings about bugs already on the base branch; never fail the verdict |
+| `reviewed_before` | Open minor findings on code an earlier review saw; never fail the verdict |
+
+The outputs are empty on a run that posts a knowledge proposal, and with a
+marginal-review older than 0.5.0.
+
 ## Knowledge proposals
 
 With `closed` in the workflow's `pull_request` types, a merged PR runs
