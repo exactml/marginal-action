@@ -6,16 +6,32 @@
 
 ### New Features
 
+### Improvements
+
+### Fixes
+
+### Warnings
+
+## marginal-action v1.3.0, 2026-12-03
+
+### Breaking Changes
+
+### New Features
+
 - The action now exposes marginal's review verdict as outputs: `conclusion`,
   `open`, `critical`, `high`, `medium`, `low`, `pre_existing` and
   `reviewed_before` (marginal-review 0.5.0 or later). The README's new
   Verdict section shows how to gate a merge on them or on the `marginal`
   check run, which needs `checks: write`.
 
+  ([PR-12](https://github.com/exactml/marginal-action/pull/12) by [@exactml](https://github.com/exactml))
+
 ### Improvements
 
 - `actions/checkout` and `actions/setup-python` move to v7, the versions
   marginal's own workflows run.
+
+  ([PR-12](https://github.com/exactml/marginal-action/pull/12) by [@exactml](https://github.com/exactml))
 
 ### Fixes
 
