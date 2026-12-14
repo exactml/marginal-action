@@ -15,6 +15,12 @@
 
 ### Improvements
 
+- The action installs marginal-review's `scip` and `ts` extras, so a review can
+  read callers from a SCIP index and from TypeScript/JavaScript files. Before,
+  marginal warned that it needed protobuf and skipped the index.
+
+  ([PR-14](https://github.com/exactml/marginal-action/pull/14) by [@exactml](https://github.com/exactml))
+
 ### Fixes
 
 ### Warnings
