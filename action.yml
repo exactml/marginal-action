@@ -29,6 +29,14 @@ inputs:
     description: 'Clean the workspace before checking out. Set to false to keep files an earlier step built there, such as index.scip'
     required: false
     default: 'true'
+  index:
+    description: 'Build a SCIP index for precise callers: python, typescript, or both comma-separated (default: none)'
+    required: false
+    default: ''
+  index-setup:
+    description: 'Command to run before indexing, such as installing dependencies (default: none; it runs the PR''s own install scripts)'
+    required: false
+    default: ''
   anthropic-api-key:
     description: 'ANTHROPIC_API_KEY, required if .marginal/config.yaml configures models.reviewer with provider: anthropic'
     required: false
@@ -73,6 +81,91 @@ runs:
       with:
         fetch-depth: 1
         clean: ${{ inputs.clean }}
+
+    # The SCIP index (opt-in): built after the checkout above, so it isn't
+    # cleaned away, cached per base commit, and never fails the review.
+    - name: Pick the index to build
+      id: index
+      if: inputs.index != ''
+      shell: bash
+      env:
+        INDEX: ${{ inputs.index }}
+        BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+      run: |
+        langs=$(echo "$INDEX" | tr 'A-Z,' 'a-z ' | xargs -n1 | sort -u | xargs | tr ' ' ',')
+        for lang in ${langs//,/ }; do
+          case "$lang" in
+            python|typescript) ;;
+            *) echo "::warning::index: unknown language '$lang' (python, typescript); building no index."; exit 0 ;;
+          esac
+        done
+        echo "langs=$langs" >> "$GITHUB_OUTPUT"
+        # A cache key can't hold a comma.
+        echo "key=marginal-scip-$RUNNER_OS-${langs//,/+}-$BASE" >> "$GITHUB_OUTPUT"
+        echo "prefix=marginal-scip-$RUNNER_OS-${langs//,/+}-" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the index
+      id: restore
+      if: steps.index.outputs.langs
+      continue-on-error: true  # a cache problem means building, not a failed review
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          index.scip
+          index.scip.commit
+        key: ${{ steps.index.outputs.key }}
+        restore-keys: ${{ steps.index.outputs.prefix }}
+
+    - uses: actions/setup-node@v7
+      if: steps.index.outputs.langs && steps.restore.outputs.cache-hit != 'true'
+      with:
+        node-version: '22'
+
+    - name: Build the index
+      id: build
+      if: steps.index.outputs.langs && steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        LANGS: ${{ steps.index.outputs.langs }}
+        INDEX_SETUP: ${{ inputs.index-setup }}
+      run: |
+        out="$RUNNER_TEMP/marginal-index"
+        mkdir -p "$out" && rm -f "$out"/*.scip
+        if [ -n "$INDEX_SETUP" ] && ! bash -c "$INDEX_SETUP"; then
+          echo "::warning::index-setup failed; indexing without it."
+        fi
+        failed=""
+        for lang in ${LANGS//,/ }; do
+          case "$lang" in
+            python)
+              npx -y @sourcegraph/scip-python@0.6.8 index . \
+                --project-name "${GITHUB_REPOSITORY#*/}" --output "$out/python.scip" ;;
+            typescript)
+              # A JavaScript-only repo has no tsconfig.json to read.
+              infer=(); [ -f tsconfig.json ] || infer=(--infer-tsconfig)
+              npx -y @sourcegraph/scip-typescript@0.6.2 index "${infer[@]}" --output "$out/typescript.scip" ;;
+          esac || failed="$failed $lang"
+        done
+        if [ -n "$failed" ]; then
+          echo "::warning::Couldn't index:$failed. Those files get the built-in code graph."
+        fi
+        if ls "$out"/*.scip >/dev/null 2>&1; then
+          # Concatenated SCIP indexes read as one: their documents are appended.
+          cat "$out"/*.scip > index.scip
+          git rev-parse HEAD > index.scip.commit
+          [ -z "$failed" ] && echo "complete=true" >> "$GITHUB_OUTPUT"
+        fi
+        exit 0
+
+    - name: Save the index
+      if: steps.build.outputs.complete == 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          index.scip
+          index.scip.commit
+        key: ${{ steps.index.outputs.key }}
 
     - uses: actions/setup-python@v7
       with:
