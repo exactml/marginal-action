@@ -100,12 +100,14 @@ runs:
           esac
         done
         echo "langs=$langs" >> "$GITHUB_OUTPUT"
-        echo "key=marginal-scip-$RUNNER_OS-$langs-$BASE" >> "$GITHUB_OUTPUT"
-        echo "prefix=marginal-scip-$RUNNER_OS-$langs-" >> "$GITHUB_OUTPUT"
+        # A cache key can't hold a comma.
+        echo "key=marginal-scip-$RUNNER_OS-${langs//,/+}-$BASE" >> "$GITHUB_OUTPUT"
+        echo "prefix=marginal-scip-$RUNNER_OS-${langs//,/+}-" >> "$GITHUB_OUTPUT"
 
     - name: Restore the index
       id: restore
       if: steps.index.outputs.langs
+      continue-on-error: true  # a cache problem means building, not a failed review
       uses: actions/cache/restore@v6
       with:
         path: |
@@ -157,6 +159,7 @@ runs:
 
     - name: Save the index
       if: steps.build.outputs.complete == 'true'
+      continue-on-error: true
       uses: actions/cache/save@v6
       with:
         path: |
