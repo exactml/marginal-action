@@ -13,7 +13,7 @@
   installing dependencies.
 
   ([ISSUE-16](https://github.com/exactml/marginal-action/issues/16),
-  [PR-PRNUM](https://github.com/exactml/marginal-action/pull/PRNUM) by [@exactml](https://github.com/exactml))
+  [PR-17](https://github.com/exactml/marginal-action/pull/17) by [@exactml](https://github.com/exactml))
 
 ### Improvements
 
