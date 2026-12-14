@@ -6,6 +6,13 @@
 
 ### New Features
 
+- New `clean` input. Set it to `false` to keep files an earlier step built in
+  the workspace, such as a SCIP index: the action's checkout used to delete
+  them before marginal ran. The README's new Precise callers section shows
+  the workflow.
+
+  ([PR-14](https://github.com/exactml/marginal-action/pull/14) by [@exactml](https://github.com/exactml))
+
 ### Improvements
 
 ### Fixes
