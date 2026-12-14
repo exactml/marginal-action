@@ -25,6 +25,10 @@ inputs:
     description: 'Python version to run marginal with'
     required: false
     default: '3.11'
+  clean:
+    description: 'Clean the workspace before checking out. Set to false to keep files an earlier step built there, such as index.scip'
+    required: false
+    default: 'true'
   anthropic-api-key:
     description: 'ANTHROPIC_API_KEY, required if .marginal/config.yaml configures models.reviewer with provider: anthropic'
     required: false
@@ -68,6 +72,7 @@ runs:
     - uses: actions/checkout@v7
       with:
         fetch-depth: 1
+        clean: ${{ inputs.clean }}
 
     - uses: actions/setup-python@v7
       with:
