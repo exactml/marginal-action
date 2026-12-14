@@ -59,6 +59,7 @@ triggered the workflow, so most consumers only need to pass `github-token`
 | `pr-number` | no | current PR number | Pull request number. |
 | `marginal-version` | no | latest | Pin a specific `marginal-review` version instead of always installing latest. A pinned version also installs the dependency versions its release was tested with (its release's `constraints.txt`); see [Pinning and upgrading](https://github.com/exactml/marginal#pinning-and-upgrading). |
 | `python-version` | no | `3.11` | Python version used to run `marginal`. |
+| `clean` | no | `true` | Clean the workspace before the action's checkout. Set to `false` when an earlier step built a file marginal reads, such as a SCIP index (see [Precise callers](#precise-callers)). |
 | `anthropic-api-key` | no | — | `ANTHROPIC_API_KEY`. Required only if `.marginal/config.yaml` configures `models.reviewer` with `provider: anthropic`. |
 | `openai-api-key` | no | — | `OPENAI_API_KEY`. Required only if `.marginal/config.yaml` configures `models.reviewer` with `provider: openai`. |
 
@@ -74,6 +75,29 @@ there doesn't mean the workflow is misconfigured — it's expected. This
 action detects that case and skips the review with a `::notice::` instead
 of failing the run; a same-repo PR missing its key still fails loudly as
 above.
+
+## Precise callers
+
+marginal reads callers from a [SCIP](https://scip-code.org/) index when
+`index.scip` exists in the workspace. The action checks the repository out
+again, and by default that checkout deletes every untracked file, the index
+included. Build the index after your own checkout and pass `clean: false`:
+
+```yaml
+    steps:
+      - uses: actions/checkout@v7
+      - run: npx -y @sourcegraph/scip-typescript index
+        continue-on-error: true  # no index means name-match callers, not a failed job
+      - uses: exactml/marginal-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          clean: false
+```
+
+Your own checkout still cleans the workspace at the start of the job, so on a
+self-hosted runner files from earlier jobs don't reach the review. Without an
+earlier checkout, leave `clean` at its default.
 
 ## Permissions
 

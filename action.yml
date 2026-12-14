@@ -25,6 +25,10 @@ inputs:
     description: 'Python version to run marginal with'
     required: false
     default: '3.11'
+  clean:
+    description: 'Clean the workspace before checking out. Set to false to keep files an earlier step built there, such as index.scip'
+    required: false
+    default: 'true'
   anthropic-api-key:
     description: 'ANTHROPIC_API_KEY, required if .marginal/config.yaml configures models.reviewer with provider: anthropic'
     required: false
@@ -68,6 +72,7 @@ runs:
     - uses: actions/checkout@v7
       with:
         fetch-depth: 1
+        clean: ${{ inputs.clean }}
 
     - uses: actions/setup-python@v7
       with:
@@ -79,17 +84,17 @@ runs:
         MARGINAL_VERSION: ${{ inputs.marginal-version }}
       run: |
         if [ -z "$MARGINAL_VERSION" ]; then
-          pip install "marginal-review[anthropic,openai]"
+          pip install "marginal-review[anthropic,openai,scip,ts]"
           exit 0
         fi
         # A pinned version also pins its dependencies, to the versions its release was tested with.
         constraints="$RUNNER_TEMP/marginal-constraints.txt"
         url="https://github.com/exactml/marginal/releases/download/v$MARGINAL_VERSION/constraints.txt"
         if curl -fsSL "$url" -o "$constraints"; then
-          pip install "marginal-review[anthropic,openai]==$MARGINAL_VERSION" -c "$constraints"
+          pip install "marginal-review[anthropic,openai,scip,ts]==$MARGINAL_VERSION" -c "$constraints"
         else
           echo "::warning::No constraints.txt for marginal-review $MARGINAL_VERSION (releases before it existed have none), so its dependencies are the newest versions."
-          pip install "marginal-review[anthropic,openai]==$MARGINAL_VERSION"
+          pip install "marginal-review[anthropic,openai,scip,ts]==$MARGINAL_VERSION"
         fi
         echo "::group::Installed packages"
         pip freeze
