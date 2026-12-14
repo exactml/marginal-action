@@ -60,6 +60,8 @@ triggered the workflow, so most consumers only need to pass `github-token`
 | `marginal-version` | no | latest | Pin a specific `marginal-review` version instead of always installing latest. A pinned version also installs the dependency versions its release was tested with (its release's `constraints.txt`); see [Pinning and upgrading](https://github.com/exactml/marginal#pinning-and-upgrading). |
 | `python-version` | no | `3.11` | Python version used to run `marginal`. |
 | `clean` | no | `true` | Clean the workspace before the action's checkout. Set to `false` when an earlier step built a file marginal reads, such as a SCIP index (see [Precise callers](#precise-callers)). |
+| `index` | no | — | Build a SCIP index for precise callers: `python`, `typescript`, or `python, typescript`. See [Precise callers](#precise-callers). |
+| `index-setup` | no | — | A command to run before indexing, such as `npm ci`. Off by default: it runs the PR's own install scripts. |
 | `anthropic-api-key` | no | — | `ANTHROPIC_API_KEY`. Required only if `.marginal/config.yaml` configures `models.reviewer` with `provider: anthropic`. |
 | `openai-api-key` | no | — | `OPENAI_API_KEY`. Required only if `.marginal/config.yaml` configures `models.reviewer` with `provider: openai`. |
 
@@ -79,14 +81,57 @@ above.
 ## Precise callers
 
 marginal reads callers from a [SCIP](https://scip-code.org/) index when
-`index.scip` exists in the workspace. The action checks the repository out
-again, and by default that checkout deletes every untracked file, the index
-included. Build the index after your own checkout and pass `clean: false`:
+`index.scip` exists in the workspace. It resolves what name matching can't:
+import aliases, same-named methods on different classes, and re-exports.
+Without an index, marginal uses its built-in code graph.
+
+The easiest way is to let the action build it:
+
+```yaml
+      - uses: exactml/marginal-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          index: python, typescript
+```
+
+After its checkout, the action:
+
+1. Restores an index cached for the PR's base commit.
+2. If there's none, builds one at the repo root with
+   `@sourcegraph/scip-python` 0.6.8 and `@sourcegraph/scip-typescript` 0.6.2,
+   one file per language, joined into one `index.scip`. Next to it,
+   `index.scip.commit` records the commit it was built from, so marginal
+   reads the files changed since then from source (in the marginal-review
+   release after 0.7.1; older versions read the index as it is).
+3. Caches it. Later pushes to the PR reuse it while the base branch stays
+   where it was.
+
+Building takes the indexers' time, about 10–15 seconds per language on a
+small repo and more on a large one. A restored index takes a few seconds. An
+indexer that fails prints a warning, and the review goes on with the
+built-in code graph for that language.
+
+Dependencies aren't installed first. Callers between the repo's own files
+resolve without them. To resolve calls through third-party types too, set
+`index-setup`, for example `npm ci` or `pip install -e .`. That command runs
+the PR's own install scripts in the job that holds your API keys, so it's
+off by default.
+
+Keep `context.scip_index` at its default, `index.scip`.
+
+### Building the index yourself
+
+For another language, or another indexer, build `index.scip` in an earlier
+step and pass `clean: false`. Otherwise the action's checkout deletes every
+untracked file, the index included:
 
 ```yaml
     steps:
       - uses: actions/checkout@v7
-      - run: npx -y @sourcegraph/scip-typescript index
+      - run: |
+          npx -y @sourcegraph/scip-typescript index
+          git rev-parse HEAD > index.scip.commit
         continue-on-error: true  # no index means name-match callers, not a failed job
       - uses: exactml/marginal-action@v1
         with:

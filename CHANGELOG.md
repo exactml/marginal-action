@@ -6,6 +6,15 @@
 
 ### New Features
 
+- New `index` input. With `index: python, typescript`, the action builds a
+  SCIP index for precise callers after its own checkout, caches it per base
+  commit, and writes the commit it was built from next to it. An indexer
+  that fails only warns. `index-setup` runs a command first, such as
+  installing dependencies.
+
+  ([ISSUE-16](https://github.com/exactml/marginal-action/issues/16),
+  [PR-PRNUM](https://github.com/exactml/marginal-action/pull/PRNUM) by [@exactml](https://github.com/exactml))
+
 ### Improvements
 
 ### Fixes
