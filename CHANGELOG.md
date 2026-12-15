@@ -6,6 +6,18 @@
 
 ### New Features
 
+### Improvements
+
+### Fixes
+
+### Warnings
+
+## marginal-action v1.5.0, 2026-12-15
+
+### Breaking Changes
+
+### New Features
+
 - New `index` input. With `index: python, typescript`, the action builds a
   SCIP index for precise callers after its own checkout, caches it per base
   commit, and writes the commit it was built from next to it. An indexer
