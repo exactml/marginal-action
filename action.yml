@@ -116,6 +116,12 @@ runs:
         key: ${{ steps.index.outputs.key }}
         restore-keys: ${{ steps.index.outputs.prefix }}
 
+    # Before the index: scip-python runs `pip list`, and a self-hosted runner
+    # may have no pip of its own.
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
     - uses: actions/setup-node@v7
       if: steps.index.outputs.langs && steps.restore.outputs.cache-hit != 'true'
       with:
@@ -166,10 +172,6 @@ runs:
           index.scip
           index.scip.commit
         key: ${{ steps.index.outputs.key }}
-
-    - uses: actions/setup-python@v7
-      with:
-        python-version: ${{ inputs.python-version }}
 
     - name: Install marginal
       shell: bash
