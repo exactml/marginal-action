@@ -10,6 +10,12 @@
 
 ### Fixes
 
+- `index: python` works on self-hosted runners with no `pip` on `PATH`. The
+  action set up Python only after building the index, so `scip-python` couldn't
+  run `pip list` and every review fell back to the built-in code graph.
+
+  ([PR-20](https://github.com/exactml/marginal-action/pull/20) by [@exactml](https://github.com/exactml))
+
 ### Warnings
 
 ## marginal-action v1.5.0, 2026-12-15
