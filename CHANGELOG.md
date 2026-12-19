@@ -8,6 +8,14 @@
 
 ### Improvements
 
+- `index: python` resolves imports of the repo's own code without installing
+  it. In a `src/` layout or with packages in subfolders, the index used to lose
+  most calls between the repo's own files. The action now points `scip-python`
+  at each package's source folder through a temporary `pyrightconfig.json`, so
+  no PR code runs. A repo's own pyright config wins.
+
+  ([PR-21](https://github.com/exactml/marginal-action/pull/21) by [@exactml](https://github.com/exactml))
+
 ### Fixes
 
 - `index: python` works on self-hosted runners with no `pip` on `PATH`. The

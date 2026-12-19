@@ -112,11 +112,15 @@ small repo and more on a large one. A restored index takes a few seconds. An
 indexer that fails prints a warning, and the review goes on with the
 built-in code graph for that language.
 
-Dependencies aren't installed first. Callers between the repo's own files
-resolve without them. To resolve calls through third-party types too, set
-`index-setup`, for example `npm ci` or `pip install -e .`. That command runs
-the PR's own install scripts in the job that holds your API keys, so it's
-off by default.
+Nothing is installed first. For Python, the action points `scip-python` at
+each of the repo's own packages (its `src/` folder, or its own folder) through
+a temporary `pyrightconfig.json`, so imports of the repo's own code resolve
+without installing it, in a `src/` layout or in subfolders like `packages/*`.
+A repo with its own `pyrightconfig.json` or `[tool.pyright]` keeps it.
+
+To resolve calls through third-party types too, set `index-setup`, for
+example `npm ci` or `pip install -e .`. That command runs the PR's own install
+scripts in the job that holds your API keys, so it's off by default.
 
 Keep `context.scip_index` at its default, `index.scip`.
 
