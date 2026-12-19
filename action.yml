@@ -144,8 +144,23 @@ runs:
         for lang in ${LANGS//,/ }; do
           case "$lang" in
             python)
+              # Point the indexer at the repo's own packages (each one's src/, or its folder),
+              # so their imports resolve without installing them: that would run the PR's
+              # build scripts. A repo's own pyright config wins.
+              made=""
+              if [ ! -f pyrightconfig.json ] && ! grep -qs '^\[tool\.pyright\]' pyproject.toml; then
+                paths=$(git ls-files '*pyproject.toml' '*setup.py' '*setup.cfg' \
+                  | grep -v -E '(^|/)(tests?|docs|examples)/' \
+                  | xargs -rn1 dirname | sort -u \
+                  | while read -r dir; do [ -d "$dir/src" ] && echo "$dir/src" || echo "$dir"; done \
+                  | sed 's|^\./||' | sed 's|.*|"&"|' | paste -sd, -)
+                [ -n "$paths" ] && echo "{\"extraPaths\": [$paths]}" > pyrightconfig.json && made=1
+              fi
               npx -y @sourcegraph/scip-python@0.6.8 index . \
-                --project-name "${GITHUB_REPOSITORY#*/}" --output "$out/python.scip" ;;
+                --project-name "${GITHUB_REPOSITORY#*/}" --output "$out/python.scip"
+              status=$?
+              [ -n "$made" ] && rm -f pyrightconfig.json
+              (exit $status) ;;
             typescript)
               # A JavaScript-only repo has no tsconfig.json to read.
               infer=(); [ -f tsconfig.json ] || infer=(--infer-tsconfig)
