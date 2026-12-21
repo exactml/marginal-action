@@ -8,6 +8,18 @@
 
 ### Improvements
 
+### Fixes
+
+### Warnings
+
+## marginal-action v1.5.1, 2026-12-21
+
+### Breaking Changes
+
+### New Features
+
+### Improvements
+
 - `index: python` resolves imports of the repo's own code without installing
   it. In a `src/` layout or with packages in subfolders, the index used to lose
   most calls between the repo's own files. The action now points `scip-python`
